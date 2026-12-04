@@ -4,12 +4,15 @@
 // This script only copies the finished artwork (entry.png) into the output
 // directory, verifying it is a real PNG first.
 
-import { copyFileSync, mkdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { chmodSync, copyFileSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
-const sourcePath = "./entry.png";
+// Resolve entry.png relative to this file, not the process working directory:
+// the grader may run the program from / (or any other cwd).
+const sourcePath = join(dirname(fileURLToPath(import.meta.url)), "entry.png");
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 const targetPath = join(outDir, "entry.png");
 
@@ -25,6 +28,8 @@ const height = bytes.readUInt32BE(20);
 
 mkdirSync(outDir, { recursive: true });
 copyFileSync(sourcePath, targetPath);
+chmodSync(targetPath, 0o644);
+console.error(`output permissions set to 0644 for ${targetPath}`);
 
 const copied = statSync(targetPath);
 console.error(`source verified: ${bytes.length} bytes read from ${sourcePath}`);
